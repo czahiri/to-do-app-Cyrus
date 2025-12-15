@@ -1,5 +1,6 @@
 :root {
   --bg: #0b1020;
+  --bg-accent: #1b2060;
   --surface: #111735;
   --muted: #94a3b8;
   --text: #e5e7eb;
@@ -9,9 +10,33 @@
   --ring: 0 0 0 3px color-mix(in srgb, var(--primary) 30%, transparent);
 }
 
+:root[data-theme="light"] {
+  --bg: #f8fafc;
+  --bg-accent: #e0e7ff;
+  --surface: #ffffff;
+  --muted: #64748b;
+  --text: #0f172a;
+  --primary: #4f46e5;
+  --primary-strong: #4338ca;
+  --danger: #dc2626;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0b1020;
+  --surface: #111735;
+  --muted: #94a3b8;
+  --text: #e5e7eb;
+  --primary: #6366f1;
+  --primary-strong: #4f46e5;
+  --danger: #ef4444;
+  --ring: 0 0 0 3px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+
+/* Fallback: if the user hasn't chosen a theme, respect system preference */
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-theme]) {
     --bg: #f8fafc;
+    --bg-accent: #e0e7ff;
     --surface: #ffffff;
     --muted: #64748b;
     --text: #0f172a;
@@ -26,7 +51,7 @@ html, body, #root { height: 100%; }
 body {
   margin: 0;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
-  background: radial-gradient(1200px 800px at 20% -10%, #1b2060 0%, transparent 60%), var(--bg);
+  background: radial-gradient(1200px 800px at 20% -10%, var(--bg-accent) 0%, transparent 60%), var(--bg);
   color: var(--text);
 }
 
@@ -118,6 +143,23 @@ input:focus {
   color: var(--text);
   border-color: color-mix(in srgb, var(--surface) 80%, transparent);
 }
+.btn.icon-only {
+  width: 40px;
+  padding: 0;
+}
+.btn.theme-toggle {
+  border-color: color-mix(in srgb, var(--text) 12%, transparent);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+.btn.theme-toggle:hover {
+  border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+}
+.theme-icon {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
 .link {
   background: none; border: none; padding: 0; color: var(--primary); cursor: pointer; font-weight: 600;
 }
@@ -142,6 +184,7 @@ input:focus {
   gap: 12px;
 }
 .filters { display: flex; gap: 8px; }
+.viewbar { display: flex; gap: 8px; }
 .chip {
   height: 32px;
   padding: 0 12px;
@@ -193,20 +236,67 @@ input:focus {
 .pill.priority.high { color: #ef4444; border-color: color-mix(in srgb, #ef4444 35%, transparent); }
 
 .checkbox {
-  width: 22px; height: 22px; display: grid; place-items: center;
-  border-radius: 6px; border: 1px solid color-mix(in srgb, var(--surface) 80%, transparent);
+  position: relative;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--surface) 80%, transparent);
   background: color-mix(in srgb, var(--surface) 75%, transparent);
+  cursor: pointer;
 }
-.checkbox input { appearance: none; width: 0; height: 0; }
+.checkbox input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  appearance: none;
+  cursor: pointer;
+}
 .checkbox span {
+  position: relative;
   width: 16px; height: 16px; border-radius: 4px;
   background: none; display: inline-block;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--surface) 80%, transparent);
-  transition: all .15s ease;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--muted) 55%, transparent);
+  transition: transform .12s ease, background .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+.checkbox span::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 3px;
+  width: 6px;
+  height: 9px;
+  border-right: 2px solid white;
+  border-bottom: 2px solid white;
+  transform: rotate(40deg) scale(0.6);
+  opacity: 0;
+  transition: opacity .12s ease, transform .12s ease;
 }
 .checkbox input:checked + span {
   background: var(--primary);
   box-shadow: inset 0 0 0 2px var(--primary-strong);
+  animation: check-pop .18s ease-out;
+}
+.checkbox input:checked + span::after {
+  opacity: 1;
+  transform: rotate(40deg) scale(1);
+}
+.checkbox input:active + span { transform: scale(0.95); }
+.checkbox input:focus-visible + span { box-shadow: inset 0 0 0 2px var(--primary), var(--ring); }
+
+@keyframes check-pop {
+  0% { transform: scale(0.85); filter: brightness(0.95); }
+  60% { transform: scale(1.08); filter: brightness(1.03); }
+  100% { transform: scale(1); filter: brightness(1); }
 }
 
 .center { display: grid; place-items: center; min-height: 60vh; }
@@ -252,6 +342,15 @@ select {
   color: var(--text);
 }
 
+.date-field input { cursor: pointer; }
+
+.sortbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.sortbar select { height: 32px; }
+
 /* Toasts */
 .toast-container {
   position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 50;
@@ -265,4 +364,121 @@ select {
   box-shadow: 0 10px 30px rgba(0,0,0,0.25);
 }
 .toast.success { border-color: color-mix(in srgb, var(--primary) 35%, transparent); }
+
+/* Calendar */
+.calendar {
+  margin-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--surface) 80%, transparent);
+  padding-top: 14px;
+}
+.calendar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.calendar-title { font-weight: 800; letter-spacing: .2px; }
+.calendar-actions { display: flex; gap: 8px; }
+.calendar-actions .btn { height: 36px; padding: 0 12px; }
+
+.calendar-body {
+  display: grid;
+  grid-template-columns: 1.25fr .75fr;
+  gap: 12px;
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .calendar-body { grid-template-columns: 1fr; }
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+.calendar-dow {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 0 4px 2px;
+}
+.calendar-cell {
+  text-align: left;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--surface) 80%, transparent);
+  background: color-mix(in srgb, var(--surface) 65%, transparent);
+  padding: 10px;
+  cursor: pointer;
+  color: var(--text);
+  min-height: 92px;
+  transition: border-color .15s, box-shadow .15s, transform .06s;
+}
+.calendar-cell:active { transform: translateY(1px); }
+.calendar-cell:hover { border-color: color-mix(in srgb, var(--primary) 30%, transparent); }
+.calendar-cell.selected { border-color: var(--primary); box-shadow: var(--ring); }
+.calendar-cell.today { border-color: color-mix(in srgb, var(--primary) 55%, transparent); }
+.calendar-cell.outside { opacity: .55; }
+.calendar-cell-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.calendar-daynum { font-weight: 800; }
+.calendar-count {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--surface) 80%, transparent);
+  color: var(--muted);
+}
+.calendar-preview { display: grid; gap: 6px; }
+.calendar-preview-item {
+  font-size: 12px;
+  color: color-mix(in srgb, var(--text) 92%, transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.calendar-preview-item.done { color: color-mix(in srgb, var(--muted) 85%, transparent); text-decoration: line-through; }
+.calendar-preview-more { font-size: 12px; color: var(--muted); }
+
+.calendar-agenda {
+  border: 1px solid color-mix(in srgb, var(--surface) 80%, transparent);
+  background: color-mix(in srgb, var(--surface) 65%, transparent);
+  border-radius: 14px;
+  padding: 12px;
+}
+.calendar-agenda-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.calendar-agenda-title { font-weight: 800; }
+.agenda-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.agenda-row {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--surface) 80%, transparent);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+.agenda-title { font-size: 14px; }
+.agenda-title.done { color: color-mix(in srgb, var(--muted) 80%, transparent); text-decoration: line-through; }
+.agenda-notes { margin-top: 2px; }
+.calendar-undated {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 14px 0 10px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--surface) 80%, transparent);
+}
+.calendar-undated-title { font-weight: 800; }
 

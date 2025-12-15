@@ -14,6 +14,7 @@ import { db } from '../firebase';
 import { useAuth } from '../auth/AuthContext';
 import AddTaskDialog from './AddTaskDialog';
 import { useToast } from './Toast';
+import TaskCalendar from './TaskCalendar';
 
 export default function TodoList() {
   const { user } = useAuth();
@@ -22,6 +23,9 @@ export default function TodoList() {
   const [newTitle, setNewTitle] = useState('');
   const [filter, setFilter] = useState('all');
   const [openAdd, setOpenAdd] = useState(false);
+  const [view, setView] = useState('list'); // 'list' | 'calendar'
+  const [prefillTitle, setPrefillTitle] = useState('');
+  const [sort, setSort] = useState('created_desc');
   const { showToast } = useToast();
 
   useEffect(() => {
@@ -37,6 +41,7 @@ export default function TodoList() {
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'n' && (e.ctrlKey || e.metaKey) === false) {
+        setPrefillTitle('');
         setOpenAdd(true);
       }
     };
@@ -94,6 +99,52 @@ export default function TodoList() {
     return todos;
   }, [todos, filter]);
 
+  const sortedVisible = useMemo(() => {
+    const toDate = (v) => {
+      try {
+        if (!v) return null;
+        if (v?.toDate) return v.toDate();
+        if (v instanceof Date) return v;
+        if (typeof v === 'number') return new Date(v);
+        return null;
+      } catch {
+        return null;
+      }
+    };
+    const priorityRank = (p) => {
+      if (p === 'High') return 3;
+      if (p === 'Medium') return 2;
+      if (p === 'Low') return 1;
+      return 0;
+    };
+
+    const arr = [...visible];
+    arr.sort((a, b) => {
+      if (sort === 'title_asc') return String(a.title || '').localeCompare(String(b.title || ''));
+      if (sort === 'priority_desc') return priorityRank(b.priority) - priorityRank(a.priority);
+
+      const ad = toDate(a.dueDate);
+      const bd = toDate(b.dueDate);
+      const aDue = ad ? ad.getTime() : Number.POSITIVE_INFINITY;
+      const bDue = bd ? bd.getTime() : Number.POSITIVE_INFINITY;
+      if (sort === 'due_asc') {
+        if (aDue !== bDue) return aDue - bDue;
+      }
+      if (sort === 'due_desc') {
+        if (aDue !== bDue) return bDue - aDue;
+      }
+
+      const ac = toDate(a.createdAt);
+      const bc = toDate(b.createdAt);
+      const aCreated = ac ? ac.getTime() : 0;
+      const bCreated = bc ? bc.getTime() : 0;
+      if (sort === 'created_asc') return aCreated - bCreated;
+      // default: created_desc
+      return bCreated - aCreated;
+    });
+    return arr;
+  }, [visible, sort]);
+
   const remaining = todos.filter(t => !t.completed).length;
 
   return (
@@ -109,7 +160,15 @@ export default function TodoList() {
           />
           <button className="btn primary" type="submit">Add</button>
         </form>
-        <button className="btn surface" onClick={() => setOpenAdd(true)}>＋ New task</button>
+        <button
+          className="btn surface"
+          onClick={() => {
+            setPrefillTitle(newTitle);
+            setOpenAdd(true);
+          }}
+        >
+          ＋ New task
+        </button>
       </div>
 
       <div className="toolbar">
@@ -133,28 +192,66 @@ export default function TodoList() {
             aria-selected={filter === 'completed'}
           >Completed</button>
         </div>
-        <div className="muted small">{remaining} remaining</div>
+        <div className="viewbar" role="tablist" aria-label="View">
+          <button
+            className={`chip ${view === 'list' ? 'active' : ''}`}
+            onClick={() => setView('list')}
+            role="tab"
+            aria-selected={view === 'list'}
+          >List</button>
+          <button
+            className={`chip ${view === 'calendar' ? 'active' : ''}`}
+            onClick={() => setView('calendar')}
+            role="tab"
+            aria-selected={view === 'calendar'}
+          >Calendar</button>
+        </div>
       </div>
 
-      <ul className="list">
-        {visible.map(todo => (
-          <TodoRow
-            key={todo.id}
-            todo={todo}
-            onToggle={() => toggle(todo)}
-            onRemove={() => remove(todo)}
-            onRename={(title) => rename(todo, title)}
-          />
-        ))}
-        {visible.length === 0 ? (
-          <li className="muted empty">No tasks here yet.</li>
-        ) : null}
-      </ul>
+      {view === 'calendar' ? (
+        <TaskCalendar
+          todos={visible}
+          onToggle={toggle}
+          onRemove={remove}
+        />
+      ) : (
+        <>
+          <div className="toolbar" style={{ marginTop: 0 }}>
+            <div className="muted small">{remaining} remaining</div>
+            <label className="sortbar">
+              <span className="muted small">Sort</span>
+              <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                <option value="created_desc">Created (newest)</option>
+                <option value="created_asc">Created (oldest)</option>
+                <option value="due_asc">Due date (soonest)</option>
+                <option value="due_desc">Due date (latest)</option>
+                <option value="priority_desc">Priority (high → low)</option>
+                <option value="title_asc">Title (A → Z)</option>
+              </select>
+            </label>
+          </div>
+          <ul className="list">
+            {sortedVisible.map(todo => (
+              <TodoRow
+                key={todo.id}
+                todo={todo}
+                onToggle={() => toggle(todo)}
+                onRemove={() => remove(todo)}
+                onRename={(title) => rename(todo, title)}
+              />
+            ))}
+            {visible.length === 0 ? (
+              <li className="muted empty">No tasks here yet.</li>
+            ) : null}
+          </ul>
+        </>
+      )}
 
       <AddTaskDialog
         open={openAdd}
         onClose={() => setOpenAdd(false)}
         onCreate={createAdvanced}
+        initialTitle={prefillTitle}
       />
     </div>
   );

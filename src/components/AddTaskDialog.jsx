@@ -1,25 +1,30 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Modal from './Modal';
 
 const PRIORITIES = ['None', 'Low', 'Medium', 'High'];
 
-export default function AddTaskDialog({ open, onClose, onCreate }) {
+export default function AddTaskDialog({ open, onClose, onCreate, initialTitle = '' }) {
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
   const [date, setDate] = useState('');
   const [priority, setPriority] = useState('None');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const prevOpenRef = useRef(false);
+  const dateInputRef = useRef(null);
 
   useEffect(() => {
-    if (!open) return;
-    setTitle('');
+    const wasOpen = prevOpenRef.current;
+    prevOpenRef.current = open;
+    if (!open || wasOpen) return;
+
+    setTitle((initialTitle || '').trim());
     setNotes('');
     setDate('');
     setPriority('None');
     setError('');
     setLoading(false);
-  }, [open]);
+  }, [open, initialTitle]);
 
   const canSubmit = useMemo(() => title.trim().length > 0 && !loading, [title, loading]);
 
@@ -80,11 +85,25 @@ export default function AddTaskDialog({ open, onClose, onCreate }) {
         <div className="row2">
           <label className="field">
             <span>Due date</span>
-            <input
-              type="date"
-              value={date}
-              onChange={e => setDate(e.target.value)}
-            />
+            <div
+              className="date-field"
+              onMouseDown={(e) => {
+                // Make the whole field open the picker (Chrome/Edge support showPicker()).
+                // We use onMouseDown so the picker can open before focus changes.
+                e.preventDefault();
+                const el = dateInputRef.current;
+                if (!el) return;
+                el.focus();
+                el.showPicker?.();
+              }}
+            >
+              <input
+                ref={dateInputRef}
+                type="date"
+                value={date}
+                onChange={e => setDate(e.target.value)}
+              />
+            </div>
           </label>
           <label className="field">
             <span>Priority</span>
